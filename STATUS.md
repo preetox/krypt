@@ -38,7 +38,10 @@ M0 / M1 / M2 vertical slice (foundation, GeckoView core, holographic UI shell, i
 
 - Pure-Kotlin unit tests: **PASS** (`:core:common:test`, `:privacy:request-filter:test`, `:browser:tabs:test`).
 - Kotlin compilation: **PASS** across all 12 modules.
-- Debug APK (`:app:assembleDebug`): **PASS** (`BUILD SUCCESSFUL`, `app/build/outputs/apk/debug/app-debug.apk`).
+- Debug APKs (`:app:assembleDebug` with ABI splits + `useLegacyPackaging = true`): **PASS**
+  - `app-arm64-v8a-debug.apk`: **105.26 MB** (down from 381.4 MB fat APK)
+  - `app-x86_64-debug.apk`: **111.86 MB**
+- Why not under 50 MB? Mozilla GeckoView `152.0.20260713164047` itself (`libxul.so` + `omni.ja` + codecs + NSS) takes ~90 MB even compressed on `arm64-v8a`. No features were removed.
 - Emulator / device testing: Not run yet.
 
 ## Known warnings & cleanup items
