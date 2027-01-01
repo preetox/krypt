@@ -1,34 +1,22 @@
 # Third-Party Notices
 
-KRYPT's original source code is licensed under Apache License 2.0 (see `LICENSE`).
-The compiled Android application bundles or depends on the following third-party
-components, each distributed under its own license:
+KRYPT's original source code is licensed under the Apache License 2.0 (`LICENSE`).
+Third-party libraries bundled or depended on by KRYPT keep their own licenses:
 
-## Mozilla GeckoView
-- Artifact: `org.mozilla.geckoview:geckoview:152.0.20260713164047`
-- Project: https://geckoview.dev
-- Source: https://hg.mozilla.org/releases/mozilla-release
-- License: Mozilla Public License, v. 2.0 (MPL-2.0) — https://www.mozilla.org/en-US/MPL/2.0/
-- Note: GeckoView is linked as an unmodified binary AAR from Mozilla's Maven repository.
-  MPL-2.0 obligations apply to GeckoView source files themselves and any modifications
-  made directly to MPL-2.0 files.
+## Android app
+- **Mozilla GeckoView** (`org.mozilla.geckoview:geckoview:152.0.20260713164047`) — MPL-2.0 (`https://www.mozilla.org/en-US/MPL/2.0/`). Linked unmodified from Mozilla's Maven repository.
+- **AndroidX & Jetpack Compose** (`core-ktx`, `activity-compose`, `lifecycle`, `datastore-preferences`, `compose-bom:2025.09.00`) — Apache-2.0.
+- **Kotlin stdlib & coroutines** — Apache-2.0.
+- **JNA** (`net.java.dev.jna:jna:5.16.0`) — Apache-2.0 / LGPL-2.1 (dual-licensed; used under Apache-2.0 for UniFFI Kotlin bindings).
+- **GeckoView transitive runtime deps:** `androidx.media3:*` (Apache-2.0), `org.yaml:snakeyaml` (Apache-2.0), `com.google.android.gms:play-services-fido` (Android SDK License; KRYPT does not invoke Play Services directly).
+- **Testing:** `junit:junit:4.13.2` — EPL-1.0 (test scope only).
 
-## Kotlin Standard Library & Coroutines
-- Artifacts: `org.jetbrains.kotlin:kotlin-stdlib`, `org.jetbrains.kotlinx:kotlinx-coroutines-*`
-- License: Apache License 2.0
+## Rust browser core (`rust/`)
+- `uniffi` (`0.33.0`) — MPL-2.0
+- `serde` (`1.0.230`), `serde_json` (`1.0.158`), `thiserror` (`2.0.30`), `url` (`2.5.9`) — MIT OR Apache-2.0
 
-## AndroidX & Jetpack Compose
-- Artifacts: `androidx.core:core-ktx`, `androidx.activity:activity-compose`,
-  `androidx.lifecycle:*`, `androidx.datastore:datastore-preferences`,
-  `androidx.compose.*`
-- License: Apache License 2.0
+## KRYPT Search (`search/`)
+- `tantivy` (`0.27.0`), `axum` (`0.8.9`), `tokio` (`1.55.1`), `reqwest` (`0.13.6`), `rusqlite` (`0.44.0`), `sha2` (`0.11.3`), `tracing` (`0.1.45`), `tracing-subscriber` (`0.3.24`) — MIT / Apache-2.0
+- `scraper` (`0.29.0`) — ISC
 
-## Transitive dependencies pulled by GeckoView
-- `androidx.media3:*` — Apache License 2.0
-- `org.yaml:snakeyaml` — Apache License 2.0
-- `com.google.android.gms:play-services-fido` — Android Software Development Kit License (transitive runtime dependency declared by Mozilla's GeckoView POM; KRYPT does not directly invoke Google Play Services)
-
-## Testing
-- `junit:junit:4.13.2` — Eclipse Public License 1.0 (test scope only, not bundled in APK)
-
-If a dependency is added, updated, or removed, update this file in the same commit.
+Update this file whenever dependencies change.
