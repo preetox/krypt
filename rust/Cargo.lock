@@ -466,6 +466,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "krypt-theme"
+version = "0.1.0"
+dependencies = [
+ "krypt-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "krypt-url"
 version = "0.1.0"
 dependencies = [

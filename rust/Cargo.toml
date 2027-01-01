@@ -4,6 +4,7 @@ members = [
     "crates/krypt-core",
     "crates/krypt-url",
     "crates/krypt-config",
+    "crates/krypt-theme",
     "crates/krypt-filter",
     "crates/krypt-privacy",
     "crates/krypt-sessions",
