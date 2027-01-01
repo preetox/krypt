@@ -542,7 +542,13 @@ class GeckoBrowserSession internal constructor(
                 flags: Int,
             ): GeckoResult<Boolean> {
                 if (!isPrivate && !isInternalUrl(url) && sanitizeExternalUrl(url) != null) {
-                    observer?.onHistoryVisit(url, "")
+                    val visitHost = extractHost(url)?.removePrefix("www.")
+                    val activeHost = extractHost(_state.value.url)?.removePrefix("www.")
+                    // Only record top-level navigations matching the active page host
+                    // so hidden third-party ad/verification iframes never leak into history.
+                    if (visitHost != null && (activeHost == null || visitHost == activeHost)) {
+                        observer?.onHistoryVisit(url, "")
+                    }
                 }
                 return GeckoResult.fromValue(true)
             }

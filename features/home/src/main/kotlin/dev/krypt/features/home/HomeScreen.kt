@@ -72,6 +72,7 @@ import dev.krypt.core.designsystem.components.KryptSearchField
 import dev.krypt.core.designsystem.components.KryptToolbarButton
 import dev.krypt.core.designsystem.icons.KryptIcons
 import dev.krypt.core.designsystem.theme.KryptColors
+import dev.krypt.core.designsystem.theme.KryptMath
 import dev.krypt.core.designsystem.theme.KryptShapes
 import dev.krypt.core.designsystem.theme.KryptSpacing
 import dev.krypt.core.designsystem.theme.KryptTheme
@@ -607,7 +608,7 @@ private fun ShortcutTile(
     val monogram = remember(shortcut.title, shortcut.url) {
         extractMonogram(shortcut.title, shortcut.url)
     }
-    val tileShape = RoundedCornerShape(16.dp)
+    val tileShape = RoundedCornerShape(KryptMath.ShortcutCornerRadius)
 
     Column(
         modifier = modifier
@@ -622,7 +623,8 @@ private fun ShortcutTile(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.76f)
+                .widthIn(max = KryptMath.ShortcutMaxTileSize)
+                .fillMaxWidth(0.80f)
                 .aspectRatio(1f),
             contentAlignment = Alignment.Center,
         ) {
@@ -699,7 +701,7 @@ private fun AddShortcutTile(
     modifier: Modifier = Modifier,
 ) {
     val colors = KryptTheme.colors
-    val tileShape = RoundedCornerShape(16.dp)
+    val tileShape = RoundedCornerShape(KryptMath.ShortcutCornerRadius)
 
     Column(
         modifier = modifier
@@ -711,7 +713,8 @@ private fun AddShortcutTile(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.76f)
+                .widthIn(max = KryptMath.ShortcutMaxTileSize)
+                .fillMaxWidth(0.80f)
                 .aspectRatio(1f)
                 .clip(tileShape)
                 .background(colors.primarySurface.copy(alpha = 0.6f), tileShape)
@@ -840,42 +843,55 @@ private fun HomeDock(
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = KryptSpacing.sm, vertical = 6.dp),
+                .padding(horizontal = KryptMath.DockPadding, vertical = KryptMath.DockPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(KryptSpacing.xs),
+            horizontalArrangement = Arrangement.spacedBy(KryptMath.DockGap),
         ) {
             KryptHoloButton(
                 onClick = onHomeClick,
                 icon = KryptIcons.HomeFilled,
                 contentDescription = "Home",
-                size = 44.dp,
+                size = KryptMath.DockButtonSize,
                 selected = true,
+                ringIntensity = KryptMath.DockActiveRingIntensity,
             )
 
-            KryptToolbarButton(
+            KryptHoloButton(
                 onClick = onOpenTabs,
                 icon = KryptIcons.Tabs,
                 contentDescription = "Tabs ($tabCount)",
+                size = KryptMath.DockButtonSize,
+                ringIntensity = KryptMath.DockSiblingRingIntensity,
                 badgeText = badgeText,
             )
 
-            KryptToolbarButton(
+            KryptHoloButton(
                 onClick = onOpenNewPrivateTab,
                 icon = KryptIcons.Private,
                 contentDescription = "New private tab",
+                size = KryptMath.DockButtonSize,
                 selected = isPrivateMode,
+                ringIntensity = if (isPrivateMode) {
+                    KryptMath.DockPrivateActiveIntensity
+                } else {
+                    KryptMath.DockSiblingRingIntensity
+                },
             )
 
-            KryptToolbarButton(
+            KryptHoloButton(
                 onClick = onOpenBookmarks,
                 icon = KryptIcons.Bookmark,
                 contentDescription = "Bookmarks",
+                size = KryptMath.DockButtonSize,
+                ringIntensity = KryptMath.DockSiblingRingIntensity,
             )
 
-            KryptToolbarButton(
+            KryptHoloButton(
                 onClick = onOpenSettings,
                 icon = KryptIcons.Settings,
                 contentDescription = "Settings",
+                size = KryptMath.DockButtonSize,
+                ringIntensity = KryptMath.DockSiblingRingIntensity,
             )
         }
     }
