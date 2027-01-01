@@ -37,8 +37,8 @@ M0 / M1 / M2 vertical slice (foundation, GeckoView core, holographic UI shell, i
 ## Build & test
 
 - Pure-Kotlin unit tests: **PASS** (`:core:common:test`, `:privacy:request-filter:test`, `:browser:tabs:test`).
-- Kotlin compilation: **PASS** across all 12 modules (including `:app:compileDebugKotlin`, `:app:dexBuilderDebug`, `:app:mergeDebugJavaResource`, `:app:checkDebugDuplicateClasses`, `:app:mergeExtDexDebug`).
-- Final APK zip/package (`:app:assembleDebug`): In progress / paused because the host machine dropped to ~410 MB free RAM and restarted the session during the last native lib packaging step.
+- Kotlin compilation: **PASS** across all 12 modules.
+- Debug APK (`:app:assembleDebug`): **PASS** (`BUILD SUCCESSFUL`, `app/build/outputs/apk/debug/app-debug.apk`).
 - Emulator / device testing: Not run yet.
 
 ## Known warnings & cleanup items
