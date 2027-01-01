@@ -234,6 +234,7 @@ fun KryptHoloButton(
     selected: Boolean = false,
     loading: Boolean = false,
     ringIntensity: Float = 1f,
+    badgeText: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -304,6 +305,28 @@ fun KryptHoloButton(
                 scaleY = scale
             },
         )
+        if (!badgeText.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 1.dp, end = 1.dp)
+                    .clip(KryptShapes.pill)
+                    .background(KryptColors.ElevatedSurface, KryptShapes.pill)
+                    .border(0.75.dp, KryptColors.SubtleBorder, KryptShapes.pill)
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = badgeText,
+                    style = KryptTheme.typography.labelSmall.copy(
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    ).tabularNums(),
+                    color = KryptColors.PrimaryText,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
 

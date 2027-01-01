@@ -17,6 +17,8 @@ keystore.properties
 google-services.json
 # Rust build outputs & generated native libraries
 rust/target/
+search/target/
+search/data/
 app/src/main/jniLibs/
 *.so
 *.dylib

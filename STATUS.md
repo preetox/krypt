@@ -7,16 +7,17 @@ Status labels: `Planned` | `In progress` | `Implemented` | `Tested` | `Verified`
 
 ## Current phase
 
-Rust-first architecture migration — **Steps 1 & 2 complete** (pinned toolchain, baseline recorded, `rust/` workspace scaffolded with `krypt-core`, `krypt-url`, and `krypt-config` tested and benchmarked).
+Rust-first architecture migration — **Steps 1–4 complete**: pinned Rust workspace (`1.100.1`), `ndk/27.3.13750724`, `cargo-ndk 4.1.2`, UniFFI `0.33.0` bindings generated into `app/build/generated/uniffi/kotlin/`, `libkrypt_ffi.so` compiled into `app/build/generated/jniLibs/`, and `app` wired to `RustCoreBridge` for omnibox parsing & external URL sanitization.
 
-Android APK remains buildable and Kotlin implementations are preserved until Rust parity tests and UniFFI integration land in Steps 3–4.
+Kotlin implementations remain preserved as fallback for host JVM tests and ongoing parity checks.
 
 ## Pinned toolchain
 
 - Rust: `1.100.1` (`rust/rust-toolchain.toml`, targets: `aarch64-linux-android`, `x86_64-linux-android`)
-- Crates (`rust/Cargo.toml` + `rust/Cargo.lock`): `serde = "=1.0.230"`, `serde_json = "=1.0.158"`, `thiserror = "=2.0.30"`, `url = "=2.5.9"`
-- Android NDK / `cargo-ndk` / `uniffi`: Not installed yet (scheduled for Step 3–4)
-- Android: Gradle `8.14.3`, AGP `8.13.0`, Kotlin `2.3.0`, GeckoView `152.0.20260713164047`
+- Android NDK: `27.3.13750724` (r27d LTS, pinned in `app/build.gradle.kts`)
+- `cargo-ndk`: `4.1.2`
+- Crates (`rust/Cargo.toml` + `rust/Cargo.lock`): `serde = "=1.0.230"`, `serde_json = "=1.0.158"`, `thiserror = "=2.0.30"`, `uniffi = "=0.33.0"`, `url = "=2.5.9"`
+- Android: Gradle `8.14.3`, AGP `8.13.0`, Kotlin `2.3.0`, JNA `5.16.0`, GeckoView `152.0.20260713164047`
 
 ## Feature status
 
@@ -34,7 +35,9 @@ Android APK remains buildable and Kotlin implementations are preserved until Rus
 | Privacy stats & rule engine (`:privacy:request-filter`) | Tested | `:privacy:request-filter:test` passed |
 | `krypt-filter` / `krypt-privacy` / `krypt-sessions` / `krypt-ffi` | Planned | Clean workspace skeletons; full implementation in Steps 3–4 |
 | UniFFI bridge & Gradle `cargo-ndk` task | Planned | Step 4 |
-| Consistent KRYPT controls in `features/settings` | Planned | Replace plain Material `Switch`/`RadioButton`/`Button` with design-system components |
+| KRYPT Search (`search/` workspace) | Tested | 9 crates (`common`, `frontier`, `fetcher`, `extractor`, `index-web`, `index-images`, `index-videos`, `index-news`, `search-api`); **40/40 tests passed** across all 4 verticals + E2E test |
+| KRYPT Search Android UI & default provider switch | Planned | Waiting on hosted KRYPT Search endpoint (never forwards silently to third parties) |
+| Consistent KRYPT controls in `features/settings` | Implemented | 0 default Material `Switch`/`RadioButton`/`Slider`/`AlertDialog`/`Button` remaining |
 
 ## Real benchmark results
 
@@ -52,9 +55,15 @@ Kotlin side-by-side comparison benchmark will be run in Step 3 alongside the Uni
 ## Build & test
 
 - Pure-Kotlin unit tests: **PASS** (`:core:common:test`, `:privacy:request-filter:test`, `:browser:tabs:test`).
-- Rust workspace tests: **PASS** (`cargo test --workspace` — 12/12 passed).
-- Debug APKs (`:app:assembleDebug`): **PASS**
-  - `app-arm64-v8a-debug.apk`: **105.26 MB** (down from 381.4 MB fat APK)
-  - `app-x86_64-debug.apk`: **111.86 MB**
-- Why not under 50 MB? Mozilla GeckoView `152.0.20260713164047` itself (`libxul.so` + `omni.ja` + codecs + NSS) takes ~90 MB even compressed on `arm64-v8a`. No features were removed.
-- Emulator / device testing: Not run yet.
+- Rust `rust/` workspace tests: **PASS** (**24/24 tests** across 9 crates including `krypt-theme` and `krypt-diagnostics`).
+- Rust `search/` workspace tests: **PASS** (**40/40 tests** across 9 crates including `web`, `images`, `videos`, `news` + E2E test).
+- Rust-linked debug APKs (`0.3.0-dev`, `:app:assembleDebug` with `buildRustCore`, ABI splits, `useLegacyPackaging = true`): **PASS**
+  - `app-arm64-v8a-debug.apk`: **105.88 MB** — contains `lib/arm64-v8a/libkrypt_ffi.so` (**827.4 KB**)
+  - `app-x86_64-debug.apk`: **112.51 MB** — contains `lib/x86_64/libkrypt_ffi.so` (**917.7 KB**)
+- GeckoView blank-page fixes implemented in `0.2.1-dev`:
+  - Switched `GeckoSessionSurface` to `GeckoView.BACKEND_TEXTURE_VIEW`
+  - Removed stuck `coverUntilFirstPaint` opaque cover and `DisposableEffect` state-mutation bug
+  - Stopped passing empty `trustedRecursiveResolverUri("")` when DoH is off
+  - Added `setActive(true)` on attach/switch and fallback `LoadError` on silent `onPageStop(success = false)` or engine init error
+- Settings, Privacy Dashboard, and Library redesigned using custom pure-black KRYPT controls (0 default Material `Switch`/`RadioButton`/`Slider`/`AlertDialog`/`Button` left).
+- Emulator / device testing: **Not run yet** (needs physical Android phone or booted `Medium_Phone_API_37.0` AVD to verify live rendering and `logcat`).

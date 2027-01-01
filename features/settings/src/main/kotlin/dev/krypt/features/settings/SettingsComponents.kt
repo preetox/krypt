@@ -3,32 +3,20 @@ package dev.krypt.features.settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,245 +31,145 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.krypt.browser.engine.ClearDataType
+import dev.krypt.core.designsystem.components.KryptDialog
+import dev.krypt.core.designsystem.components.KryptDivider
+import dev.krypt.core.designsystem.components.KryptIconButton
+import dev.krypt.core.designsystem.components.KryptToggleRow
 import dev.krypt.core.designsystem.icons.KryptIcons
-import dev.krypt.core.designsystem.theme.KryptShapes
 import dev.krypt.core.designsystem.theme.KryptTheme
 
+internal val KryptGroupSurface = Color(0xFF0C0C10)
+internal val KryptGroupBorder = Color(0xFF1D1D24)
+internal val KryptHairline = Color(0xFF1F1F26)
+internal val KryptPureBlack = Color(0xFF050507)
+
+/**
+ * Minimal architectural overlay header with crisp title/subtitle, optional trailing
+ * slot, and a close [KryptIconButton].
+ */
 @Composable
-internal fun OverlayTopBar(
+internal fun KryptOverlayHeader(
     title: String,
     subtitle: String? = null,
     onDismiss: () -> Unit,
-    trailing: @Composable (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = KryptTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .size(38.dp)
-                .clip(KryptShapes.pill)
-                .background(colors.primarySurface)
-                .border(0.75.dp, colors.subtleBorder, KryptShapes.pill)
-                .clickable(onClick = onDismiss),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(
-                imageVector = KryptIcons.Back,
-                contentDescription = "Back",
-                tint = colors.primaryText,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = colors.primaryText,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!subtitle.isNullOrBlank()) {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    color = colors.mutedText,
-                    fontSize = 12.sp,
+                    text = title,
+                    style = KryptTheme.typography.headlineMedium.copy(
+                        fontSize = 20.sp,
+                        lineHeight = 24.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.4).sp,
+                    ),
+                    color = colors.primaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (!subtitle.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = subtitle,
+                        style = KryptTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            letterSpacing = 0.1.sp,
+                        ),
+                        color = colors.mutedText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-        }
 
-        if (trailing != null) {
-            trailing()
+            if (trailing != null) {
+                trailing()
+            }
+
+            KryptIconButton(
+                onClick = onDismiss,
+                icon = KryptIcons.Close,
+                contentDescription = "Close $title",
+                size = 38.dp,
+                tint = colors.secondaryText,
+            )
         }
+        KryptDivider()
     }
 }
 
+/**
+ * Ultra-clean subtle container used sparingly to group related rows separated by
+ * hairline [KryptDivider] rules.
+ */
 @Composable
-internal fun SectionHeader(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text.uppercase(),
-        color = KryptTheme.colors.mutedText,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.sp,
-        modifier = modifier.padding(start = 4.dp, top = 8.dp, bottom = 2.dp),
-    )
-}
-
-@Composable
-internal fun SettingsCard(
+internal fun SettingsGroup(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = KryptTheme.colors
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(KryptShapes.card)
-            .background(colors.primarySurface)
-            .border(0.75.dp, colors.subtleBorder, KryptShapes.card)
-            .padding(vertical = 4.dp),
+            .clip(shape)
+            .background(KryptGroupSurface, shape)
+            .border(BorderStroke(0.75.dp, KryptGroupBorder), shape)
+            .padding(horizontal = 12.dp, vertical = 2.dp),
         content = content,
     )
 }
 
+/**
+ * Quiet inline informational note with a muted info glyph.
+ */
 @Composable
-internal fun ToggleRow(
-    title: String,
-    subtitle: String? = null,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val colors = KryptTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                color = colors.primaryText,
-                fontSize = 14.5.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    color = colors.secondaryText,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                )
-            }
-        }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = colors.background,
-                checkedTrackColor = colors.holoCyan,
-                uncheckedThumbColor = colors.secondaryText,
-                uncheckedTrackColor = colors.secondarySurface,
-                uncheckedBorderColor = colors.subtleBorder,
-            ),
-        )
-    }
-}
-
-@Composable
-internal fun StatusPill(
-    label: String,
-    tint: Color = KryptTheme.colors.holoCyan,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier,
-        color = tint.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(10.dp),
-        border = BorderStroke(0.75.dp, tint.copy(alpha = 0.30f)),
-    ) {
-        Text(
-            text = label,
-            color = tint,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun <T> ChipSelector(
-    options: List<T>,
-    selected: T,
-    labelOf: (T) -> String,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = KryptTheme.colors
-    FlowRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        options.forEach { option ->
-            val isSelected = option == selected
-            Surface(
-                modifier = Modifier.clickable { onSelect(option) },
-                color = if (isSelected) colors.holoCyan.copy(alpha = 0.16f) else colors.secondarySurface,
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(
-                    width = 0.75.dp,
-                    color = if (isSelected) colors.holoCyan else colors.subtleBorder,
-                ),
-            ) {
-                Text(
-                    text = labelOf(option),
-                    color = if (isSelected) colors.holoCyan else colors.secondaryText,
-                    fontSize = 12.5.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun DisclosureBanner(
+internal fun DisclosureNote(
     text: String,
-    tint: Color = KryptTheme.colors.secondaryText,
     modifier: Modifier = Modifier,
 ) {
     val colors = KryptTheme.colors
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.secondarySurface)
-            .border(0.75.dp, colors.subtleBorder, RoundedCornerShape(14.dp))
-            .padding(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
             imageVector = KryptIcons.Info,
             contentDescription = null,
-            tint = tint,
+            tint = colors.mutedText,
             modifier = Modifier
-                .padding(top = 1.dp)
-                .size(16.dp),
+                .padding(top = 2.dp)
+                .size(14.dp),
         )
         Text(
             text = text,
-            color = colors.secondaryText,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
+            style = KryptTheme.typography.bodySmall.copy(
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+            ),
+            color = colors.mutedText,
         )
     }
 }
 
+/**
+ * Custom KRYPT modal dialog for clearing selected browsing data categories.
+ */
 @Composable
 internal fun ClearBrowsingDataDialog(
-    onConfirm: (Set<ClearDataType>) -> Unit,
     onDismiss: () -> Unit,
+    onConfirm: (Set<ClearDataType>) -> Unit,
 ) {
     val colors = KryptTheme.colors
     val entries = remember {
@@ -290,7 +178,7 @@ internal fun ClearBrowsingDataDialog(
             ClearDataType.COOKIES to ("Cookies" to "Signs you out of most websites"),
             ClearDataType.SITE_STORAGE to ("Site storage" to "Local storage, IndexedDB, and service workers"),
             ClearDataType.HISTORY to ("History" to "Saved browsing history entries"),
-            ClearDataType.PERMISSIONS to ("Permissions" to "Granted camera, mic, location, and notification choices"),
+            ClearDataType.PERMISSIONS to ("Permissions" to "Camera, mic, location, and notification choices"),
         )
     }
     var selected by remember {
@@ -304,88 +192,47 @@ internal fun ClearBrowsingDataDialog(
         )
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = colors.primarySurface,
-        titleContentColor = colors.primaryText,
-        textContentColor = colors.secondaryText,
-        title = {
-            Text(
-                text = "Clear browsing data",
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 18.sp,
-            )
+    KryptDialog(
+        title = "Clear browsing data",
+        message = "Choose what to remove from this device. This cannot be undone.",
+        confirmText = if (selected.isEmpty()) "Select items" else "Clear selected",
+        dismissText = "Cancel",
+        destructive = selected.isNotEmpty(),
+        onDismiss = onDismiss,
+        onConfirm = {
+            if (selected.isNotEmpty()) {
+                onConfirm(selected)
+            }
         },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = "Select what to remove from this device. This cannot be undone.",
-                    color = colors.secondaryText,
-                    fontSize = 13.sp,
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                entries.forEach { (type, copy) ->
-                    val (label, detail) = copy
-                    val isChecked = type in selected
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                selected = if (isChecked) selected - type else selected + type
-                            }
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Checkbox(
-                            checked = isChecked,
-                            onCheckedChange = { checked ->
-                                selected = if (checked) selected + type else selected - type
-                            },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = colors.holoCyan,
-                                checkmarkColor = colors.background,
-                                uncheckedColor = colors.mutedText,
-                            ),
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = label,
-                                color = colors.primaryText,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Text(
-                                text = detail,
-                                color = colors.mutedText,
-                                fontSize = 11.5.sp,
-                                lineHeight = 15.sp,
-                            )
-                        }
-                    }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            entries.forEachIndexed { index, (type, copy) ->
+                val (label, detail) = copy
+                val isChecked = type in selected
+                if (index > 0) {
+                    KryptDivider()
                 }
+                KryptToggleRow(
+                    title = label,
+                    description = detail,
+                    checked = isChecked,
+                    onCheckedChange = { checked ->
+                        selected = if (checked) selected + type else selected - type
+                    },
+                )
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel", color = colors.secondaryText)
+            if (selected.isEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "Enable at least one category to clear.",
+                    style = KryptTheme.typography.bodySmall,
+                    color = colors.warning,
+                )
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(selected) },
-                enabled = selected.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.danger,
-                    contentColor = Color.White,
-                    disabledContainerColor = colors.secondarySurface,
-                    disabledContentColor = colors.mutedText,
-                ),
-                shape = RoundedCornerShape(10.dp),
-            ) {
-                Text("Clear selected", fontWeight = FontWeight.SemiBold)
-            }
-        },
-    )
+        }
+    }
 }

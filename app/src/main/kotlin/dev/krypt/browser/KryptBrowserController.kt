@@ -27,8 +27,6 @@ import dev.krypt.core.common.ShortcutItem
 import dev.krypt.core.common.extractHost
 import dev.krypt.core.common.isInternalUrl
 import dev.krypt.core.common.looksLikeUrl
-import dev.krypt.core.common.parseInput
-import dev.krypt.core.common.sanitizeExternalUrl
 import dev.krypt.core.storage.BrowserPreferences
 import dev.krypt.features.settings.LibraryTab
 import dev.krypt.privacy.PrivacySettings
@@ -145,7 +143,7 @@ class KryptBrowserController(
             }
             val text = clip.getItemAt(0).coerceToText(context)?.toString()?.trim().orEmpty()
             val candidate = if (text.length in 4..2048 && looksLikeUrl(text)) {
-                when (val parsed = parseInput(text, _uiState.value.preferences.searchEngine)) {
+                when (val parsed = RustCoreBridge.parseInput(text, _uiState.value.preferences.searchEngine)) {
                     is ParsedInput.Navigate -> parsed.url
                     else -> null
                 }
@@ -163,7 +161,7 @@ class KryptBrowserController(
     }
 
     fun submitInput(raw: String) {
-        val parsed = parseInput(raw, _uiState.value.preferences.searchEngine)
+        val parsed = RustCoreBridge.parseInput(raw, _uiState.value.preferences.searchEngine)
         when (parsed) {
             is ParsedInput.Navigate -> openUrl(parsed.url)
             is ParsedInput.Search -> openUrl(parsed.url)
@@ -172,7 +170,7 @@ class KryptBrowserController(
     }
 
     fun openUrl(rawUrl: String, inNewTab: Boolean = false, isPrivate: Boolean? = null) {
-        val sanitized = sanitizeExternalUrl(rawUrl)
+        val sanitized = RustCoreBridge.sanitizeExternalUrl(rawUrl)
             ?: if (rawUrl.equals("about:blank", ignoreCase = true)) "about:blank" else null
         if (sanitized == null) {
             showToast("Blocked unsupported link scheme")
@@ -193,7 +191,32 @@ class KryptBrowserController(
             currentTab
         }
 
-        val session = ensureSession(targetTab)
+        val session = try {
+            ensureSession(targetTab)
+        } catch (t: Throwable) {
+            android.util.Log.e("KryptController", "Failed to create browser session", t)
+            container.tabManager.updateTab(targetTab.id) {
+                it.copy(
+                    isLoading = false,
+                    error = LoadError(
+                        url = sanitized,
+                        kind = dev.krypt.browser.engine.LoadErrorKind.UNKNOWN,
+                        title = "Browser engine failed to start",
+                        message = t.message ?: "GeckoView could not initialize on this device.",
+                        isEngineError = true,
+                        canRetry = true,
+                    ),
+                )
+            }
+            _uiState.update {
+                it.copy(
+                    destination = KryptDestination.BROWSER,
+                    overlay = null,
+                    activeSession = null,
+                )
+            }
+            return
+        }
         activateSession(targetTab.id)
         _uiState.update {
             it.copy(
@@ -218,8 +241,14 @@ class KryptBrowserController(
     fun selectTab(tabId: String) {
         if (!container.tabManager.selectTab(tabId)) return
         val tab = container.tabManager.state.value.activeTab ?: return
+        val hadExistingSession = container.sessionFor(tab.id) != null
         val session = if (tab.url.isNotBlank() && !isInternalUrl(tab.url)) {
-            ensureSession(tab).also { activateSession(tab.id) }
+            ensureSession(tab).also {
+                activateSession(tab.id)
+                if (!hadExistingSession) {
+                    it.navigation.loadUrl(tab.url)
+                }
+            }
         } else {
             container.sessionFor(tab.id)
         }
@@ -369,7 +398,7 @@ class KryptBrowserController(
     }
 
     fun addShortcut(title: String, rawUrl: String) {
-        val parsed = parseInput(rawUrl, _uiState.value.preferences.searchEngine)
+        val parsed = RustCoreBridge.parseInput(rawUrl, _uiState.value.preferences.searchEngine)
         val url = when (parsed) {
             is ParsedInput.Navigate -> parsed.url
             else -> return
@@ -432,7 +461,7 @@ class KryptBrowserController(
     }
 
     fun shareUrl(url: String) {
-        val safeUrl = sanitizeExternalUrl(url) ?: return
+        val safeUrl = RustCoreBridge.sanitizeExternalUrl(url) ?: return
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, safeUrl)
@@ -449,7 +478,7 @@ class KryptBrowserController(
     }
 
     fun openExternal(url: String) {
-        val safeUrl = sanitizeExternalUrl(url) ?: return
+        val safeUrl = RustCoreBridge.sanitizeExternalUrl(url) ?: return
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(safeUrl)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
@@ -554,7 +583,7 @@ class KryptBrowserController(
 
             override fun onExternalUriRequest(uri: String): Boolean {
                 // Do not auto-launch arbitrary schemes silently; handle only safe web links explicitly.
-                val safe = sanitizeExternalUrl(uri)
+                val safe = RustCoreBridge.sanitizeExternalUrl(uri)
                 return if (safe != null) {
                     openUrl(safe)
                     true
@@ -604,7 +633,7 @@ class KryptBrowserController(
     }
 
     private fun enqueueDownload(request: BrowserDownloadRequest) {
-        val safeUrl = sanitizeExternalUrl(request.url) ?: run {
+        val safeUrl = RustCoreBridge.sanitizeExternalUrl(request.url) ?: run {
             showToast("Cannot download from unsupported URL")
             return
         }

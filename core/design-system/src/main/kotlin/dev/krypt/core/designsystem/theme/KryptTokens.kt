@@ -180,6 +180,35 @@ object KryptSpacing {
     val MinTouchTarget = 48.dp
 }
 
+/**
+ * Shared geometric & ergonomic constants derived from a 4dp grid,
+ * concentric corner math (`R_inner = max(0, R_outer - padding)`),
+ * Fitts's Law hit spacing, and optical icon-to-dome ratios (~0.45).
+ */
+object KryptMath {
+    const val GoldenRatio = 1.618f
+    const val IconToDomeRatio = 0.45f
+
+    // Dock pill geometry: outer H=60dp (R=30dp), padding=8dp -> inner dome D=44dp (R=22dp).
+    val DockOuterHeight = 60.dp
+    val DockPadding = 8.dp
+    val DockButtonSize = 44.dp
+    val DockGap = 8.dp
+
+    // Ring hierarchy: active control leads at 1.0; sibling controls share the same optical family.
+    const val DockActiveRingIntensity = 1.0f
+    const val DockSiblingRingIntensity = 0.56f
+    const val DockPrivateActiveIntensity = 0.92f
+
+    // Responsive tablet caps so shortcut tiles stay balanced on wide screens.
+    val HomeContentMaxWidth = 560.dp
+    val ShortcutMaxTileSize = 76.dp
+    val ShortcutCornerRadius = 19.dp
+
+    fun concentricRadius(outer: androidx.compose.ui.unit.Dp, padding: androidx.compose.ui.unit.Dp) =
+        (outer - padding).coerceAtLeast(0.dp)
+}
+
 object KryptShapes {
     val pill = CircleShape
     val panel = RoundedCornerShape(24.dp)

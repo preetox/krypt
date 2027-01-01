@@ -8,6 +8,7 @@ lifecycle = "2.9.4"
 coroutines = "1.9.0"
 datastore = "1.1.1"
 geckoview = "152.0.20260713164047"
+jna = "5.16.0"
 junit = "4.13.2"
 compileSdk = "36"
 targetSdk = "35"
@@ -35,6 +36,7 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 
 mozilla-geckoview = { group = "org.mozilla.geckoview", name = "geckoview", version.ref = "geckoview" }
+jna = { group = "net.java.dev.jna", name = "jna", version.ref = "jna" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 

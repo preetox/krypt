@@ -4,18 +4,55 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val pinnedNdkVersion = "27.3.13750724"
+val generatedJniLibsDir = layout.buildDirectory.dir("generated/jniLibs")
+val generatedUniffiDir = layout.buildDirectory.dir("generated/uniffi/kotlin")
+
+val buildRustCore by tasks.registering(Exec::class) {
+    group = "rust"
+    description = "Compiles krypt-ffi for arm64-v8a and x86_64 using pinned cargo-ndk & NDK."
+    workingDir = rootProject.file("rust")
+    val sdkRoot = System.getenv("ANDROID_HOME")
+        ?: System.getenv("ANDROID_SDK_ROOT")
+        ?: "${System.getProperty("user.home")}/AppData/Local/Android/Sdk"
+    val ndkDir = System.getenv("ANDROID_NDK_HOME") ?: "$sdkRoot/ndk/$pinnedNdkVersion"
+    environment("ANDROID_NDK_HOME", ndkDir)
+    commandLine(
+        "cargo",
+        "ndk",
+        "-t", "arm64-v8a",
+        "-t", "x86_64",
+        "-o", generatedJniLibsDir.get().asFile.absolutePath,
+        "build",
+        "-p", "krypt-ffi",
+        "--release",
+    )
+    inputs.dir(rootProject.file("rust/crates"))
+    inputs.file(rootProject.file("rust/Cargo.toml"))
+    inputs.file(rootProject.file("rust/Cargo.lock"))
+    outputs.dir(generatedJniLibsDir)
+}
+
 android {
     namespace = "dev.krypt.browser"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    ndkVersion = pinnedNdkVersion
 
     defaultConfig {
         applicationId = "dev.krypt.browser"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0-dev"
+        versionCode = 5
+        versionName = "0.3.1-dev"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    sourceSets {
+        getByName("main") {
+            jniLibs.srcDir(generatedJniLibsDir)
+            java.srcDir(generatedUniffiDir)
+        }
     }
 
     // Per-ABI APKs avoid bundling both arm64-v8a and x86_64 GeckoView runtimes
@@ -72,6 +109,10 @@ android {
     }
 }
 
+tasks.named("preBuild") {
+    dependsOn(buildRustCore)
+}
+
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:design-system"))
@@ -85,6 +126,7 @@ dependencies {
     implementation(project(":features:tab-manager"))
     implementation(project(":features:settings"))
 
+    implementation("${libs.jna.get()}@aar")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.ktx)

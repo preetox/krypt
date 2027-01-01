@@ -6,6 +6,5 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-krypt-core.workspace = true
 krypt-url.workspace = true
 serde.workspace = true

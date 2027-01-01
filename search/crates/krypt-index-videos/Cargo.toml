@@ -1,0 +1,12 @@
+[package]
+name = "krypt-index-videos"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+krypt-search-common.workspace = true
+serde.workspace = true
+tantivy.workspace = true
+thiserror.workspace = true
