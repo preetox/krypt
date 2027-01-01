@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.krypt.browser.gecko.GeckoSessionSurface
-import dev.krypt.core.common.sanitizeExternalUrl
 import dev.krypt.core.designsystem.theme.KryptColors
 import dev.krypt.core.designsystem.theme.KryptTheme
 import dev.krypt.features.browser.BrowserChromeState
@@ -297,7 +296,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
-        val url = sanitizeExternalUrl(intent.dataString) ?: return
+        val url = RustCoreBridge.sanitizeExternalUrl(intent.dataString) ?: return
         controller.openUrl(url, inNewTab = true, isPrivate = false)
     }
 }

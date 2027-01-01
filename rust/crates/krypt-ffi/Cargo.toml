@@ -7,6 +7,15 @@ rust-version.workspace = true
 
 [lib]
 crate-type = ["lib", "cdylib"]
+name = "krypt_ffi"
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[features]
+bindgen = ["uniffi/cli"]
 
 [dependencies]
 krypt-core.workspace = true
@@ -15,3 +24,6 @@ krypt-config.workspace = true
 krypt-filter.workspace = true
 krypt-privacy.workspace = true
 krypt-sessions.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uniffi.workspace = true
