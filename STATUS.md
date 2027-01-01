@@ -35,8 +35,7 @@ Kotlin implementations remain preserved as fallback for host JVM tests and ongoi
 | Privacy stats & rule engine (`:privacy:request-filter`) | Tested | `:privacy:request-filter:test` passed |
 | `krypt-filter` / `krypt-privacy` / `krypt-sessions` / `krypt-ffi` | Planned | Clean workspace skeletons; full implementation in Steps 3–4 |
 | UniFFI bridge & Gradle `cargo-ndk` task | Planned | Step 4 |
-| KRYPT Search (`search/` workspace) | Tested | 6 crates (`krypt-search-common`, `krypt-frontier`, `krypt-fetcher`, `krypt-extractor`, `krypt-index-web`, `krypt-search-api`); **34/34 tests passed** including E2E crawl → robots → extract → Tantivy → Axum HTTP test |
-| KRYPT Search `images`/`videos`/`news` indexes | Planned | Separate schemas & discovery pipelines |
+| KRYPT Search (`search/` workspace) | Tested | 9 crates (`common`, `frontier`, `fetcher`, `extractor`, `index-web`, `index-images`, `index-videos`, `index-news`, `search-api`); **40/40 tests passed** across all 4 verticals + E2E test |
 | KRYPT Search Android UI & default provider switch | Planned | Waiting on hosted KRYPT Search endpoint (never forwards silently to third parties) |
 | Consistent KRYPT controls in `features/settings` | Implemented | 0 default Material `Switch`/`RadioButton`/`Slider`/`AlertDialog`/`Button` remaining |
 
@@ -56,10 +55,11 @@ Kotlin side-by-side comparison benchmark will be run in Step 3 alongside the Uni
 ## Build & test
 
 - Pure-Kotlin unit tests: **PASS** (`:core:common:test`, `:privacy:request-filter:test`, `:browser:tabs:test`).
-- Rust workspace tests: **PASS** (20/20 tests across `krypt-core`, `krypt-url`, `krypt-config`, `krypt-filter`, `krypt-privacy`, `krypt-sessions`, `krypt-ffi`).
-- Rust-linked debug APKs (`0.2.1-dev`, `:app:assembleDebug` with `buildRustCore`, ABI splits, `useLegacyPackaging = true`): **PASS**
-  - `app-arm64-v8a-debug.apk`: **105.85 MB** — contains `lib/arm64-v8a/libkrypt_ffi.so` (**769 KB**)
-  - `app-x86_64-debug.apk`: **112.48 MB** — contains `lib/x86_64/libkrypt_ffi.so` (**846.7 KB**)
+- Rust `rust/` workspace tests: **PASS** (**24/24 tests** across 9 crates including `krypt-theme` and `krypt-diagnostics`).
+- Rust `search/` workspace tests: **PASS** (**40/40 tests** across 9 crates including `web`, `images`, `videos`, `news` + E2E test).
+- Rust-linked debug APKs (`0.3.0-dev`, `:app:assembleDebug` with `buildRustCore`, ABI splits, `useLegacyPackaging = true`): **PASS**
+  - `app-arm64-v8a-debug.apk`: **105.88 MB** — contains `lib/arm64-v8a/libkrypt_ffi.so` (**827.4 KB**)
+  - `app-x86_64-debug.apk`: **112.51 MB** — contains `lib/x86_64/libkrypt_ffi.so` (**917.7 KB**)
 - GeckoView blank-page fixes implemented in `0.2.1-dev`:
   - Switched `GeckoSessionSurface` to `GeckoView.BACKEND_TEXTURE_VIEW`
   - Removed stuck `coverUntilFirstPaint` opaque cover and `DisposableEffect` state-mutation bug

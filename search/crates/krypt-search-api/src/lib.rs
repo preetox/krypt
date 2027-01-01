@@ -10,6 +10,9 @@ use axum::{Json, Router};
 use krypt_extractor::extract_html;
 use krypt_fetcher::{RobotsPolicy, SafeFetcher};
 use krypt_frontier::CrawlFrontier;
+use krypt_index_images::ImageIndex;
+use krypt_index_news::NewsIndex;
+use krypt_index_videos::VideoIndex;
 use krypt_index_web::{WebDocument, WebIndex};
 use krypt_search_common::{
     content_hash_hex, doc_id_for_url, extract_domain, normalize_url, SearchError,
@@ -28,6 +31,9 @@ const DEFAULT_MAX_RETRIES: u32 = 2;
 #[derive(Clone)]
 pub struct AppState {
     pub web_index: Arc<WebIndex>,
+    pub images_index: Arc<ImageIndex>,
+    pub videos_index: Arc<VideoIndex>,
+    pub news_index: Arc<NewsIndex>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -36,6 +42,34 @@ struct SearchWebParams {
     limit: Option<usize>,
     cursor: Option<String>,
     domain: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchImagesParams {
+    query: Option<String>,
+    limit: Option<usize>,
+    cursor: Option<String>,
+    format: Option<String>,
+    domain: Option<String>,
+    min_width: Option<u32>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchVideosParams {
+    query: Option<String>,
+    limit: Option<usize>,
+    cursor: Option<String>,
+    domain: Option<String>,
+    max_duration_secs: Option<u32>,
+}
+
+#[derive(Debug, Deserialize)]
+struct SearchNewsParams {
+    query: Option<String>,
+    limit: Option<usize>,
+    cursor: Option<String>,
+    publisher: Option<String>,
+    published_after: Option<i64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -72,6 +106,9 @@ pub fn build_router(state: AppState) -> Router {
         .route("/ready", get(ready_handler))
         .route("/v1/search/status", get(status_handler))
         .route("/v1/search/web", get(search_web_handler))
+        .route("/v1/search/images", get(search_images_handler))
+        .route("/v1/search/videos", get(search_videos_handler))
+        .route("/v1/search/news", get(search_news_handler))
         .route("/v1/suggest", get(suggest_handler))
         .with_state(state)
 }
@@ -150,6 +187,174 @@ async fn search_web_handler(
         Ok(resp) => (StatusCode::OK, Json(resp)).into_response(),
         Err(SearchError::InvalidQuery(msg)) => error_response(StatusCode::BAD_REQUEST, msg),
         Err(err) => error_response(StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
+    }
+}
+
+async fn search_images_handler(
+    State(state): State<AppState>,
+    Query(params): Query<SearchImagesParams>,
+) -> Response {
+    let query = match params.query {
+        Some(q) => q,
+        None => {
+            return error_response(
+                StatusCode::BAD_REQUEST,
+                "missing required query parameter 'query'",
+            )
+        }
+    };
+
+    if query.chars().count() > MAX_QUERY_CHARS {
+        return error_response(
+            StatusCode::BAD_REQUEST,
+            format!("query exceeds maximum length of {MAX_QUERY_CHARS} characters"),
+        );
+    }
+
+    let limit = params
+        .limit
+        .unwrap_or(DEFAULT_SEARCH_LIMIT)
+        .clamp(1, MAX_SEARCH_LIMIT);
+
+    let offset = match parse_cursor(params.cursor.as_deref()) {
+        Ok(val) => val,
+        Err(resp) => return resp,
+    };
+
+    let format_filter = params
+        .format
+        .as_deref()
+        .map(str::trim)
+        .filter(|f| !f.is_empty());
+    let domain_filter = params
+        .domain
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty());
+
+    match state.images_index.search(
+        &query,
+        format_filter,
+        domain_filter,
+        params.min_width,
+        limit,
+        offset,
+    ) {
+        Ok(resp) => (StatusCode::OK, Json(resp)).into_response(),
+        Err(SearchError::InvalidQuery(msg)) => error_response(StatusCode::BAD_REQUEST, msg),
+        Err(err) => error_response(StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
+    }
+}
+
+async fn search_videos_handler(
+    State(state): State<AppState>,
+    Query(params): Query<SearchVideosParams>,
+) -> Response {
+    let query = match params.query {
+        Some(q) => q,
+        None => {
+            return error_response(
+                StatusCode::BAD_REQUEST,
+                "missing required query parameter 'query'",
+            )
+        }
+    };
+
+    if query.chars().count() > MAX_QUERY_CHARS {
+        return error_response(
+            StatusCode::BAD_REQUEST,
+            format!("query exceeds maximum length of {MAX_QUERY_CHARS} characters"),
+        );
+    }
+
+    let limit = params
+        .limit
+        .unwrap_or(DEFAULT_SEARCH_LIMIT)
+        .clamp(1, MAX_SEARCH_LIMIT);
+
+    let offset = match parse_cursor(params.cursor.as_deref()) {
+        Ok(val) => val,
+        Err(resp) => return resp,
+    };
+
+    let domain_filter = params
+        .domain
+        .as_deref()
+        .map(str::trim)
+        .filter(|d| !d.is_empty());
+
+    match state.videos_index.search(
+        &query,
+        domain_filter,
+        params.max_duration_secs,
+        limit,
+        offset,
+    ) {
+        Ok(resp) => (StatusCode::OK, Json(resp)).into_response(),
+        Err(SearchError::InvalidQuery(msg)) => error_response(StatusCode::BAD_REQUEST, msg),
+        Err(err) => error_response(StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
+    }
+}
+
+async fn search_news_handler(
+    State(state): State<AppState>,
+    Query(params): Query<SearchNewsParams>,
+) -> Response {
+    let query = match params.query {
+        Some(q) => q,
+        None => {
+            return error_response(
+                StatusCode::BAD_REQUEST,
+                "missing required query parameter 'query'",
+            )
+        }
+    };
+
+    if query.chars().count() > MAX_QUERY_CHARS {
+        return error_response(
+            StatusCode::BAD_REQUEST,
+            format!("query exceeds maximum length of {MAX_QUERY_CHARS} characters"),
+        );
+    }
+
+    let limit = params
+        .limit
+        .unwrap_or(DEFAULT_SEARCH_LIMIT)
+        .clamp(1, MAX_SEARCH_LIMIT);
+
+    let offset = match parse_cursor(params.cursor.as_deref()) {
+        Ok(val) => val,
+        Err(resp) => return resp,
+    };
+
+    let publisher_filter = params
+        .publisher
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| !p.is_empty());
+
+    match state.news_index.search(
+        &query,
+        publisher_filter,
+        params.published_after,
+        limit,
+        offset,
+    ) {
+        Ok(resp) => (StatusCode::OK, Json(resp)).into_response(),
+        Err(SearchError::InvalidQuery(msg)) => error_response(StatusCode::BAD_REQUEST, msg),
+        Err(err) => error_response(StatusCode::INTERNAL_SERVER_ERROR, err.to_string()),
+    }
+}
+
+fn parse_cursor(cursor: Option<&str>) -> Result<usize, Response> {
+    match cursor.map(str::trim).filter(|c| !c.is_empty()) {
+        Some(raw) => raw.parse::<usize>().map_err(|_| {
+            error_response(
+                StatusCode::BAD_REQUEST,
+                format!("invalid cursor value '{raw}'"),
+            )
+        }),
+        None => Ok(0),
     }
 }
 

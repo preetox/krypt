@@ -6,6 +6,9 @@ use std::sync::Arc;
 
 use krypt_fetcher::{FetchConfig, SafeFetcher};
 use krypt_frontier::CrawlFrontier;
+use krypt_index_images::ImageIndex;
+use krypt_index_news::NewsIndex;
+use krypt_index_videos::VideoIndex;
 use krypt_index_web::WebIndex;
 use krypt_search_api::{build_router, crawl_seed_pages, AppState};
 use tokio::net::TcpListener;
@@ -13,6 +16,9 @@ use tokio::net::TcpListener;
 const DEFAULT_BIND: &str = "127.0.0.1:8787";
 const FRONTIER_PATH: &str = "./data/frontier.db";
 const WEB_INDEX_DIR: &str = "./data/web-index";
+const IMAGES_INDEX_DIR: &str = "./data/images-index";
+const VIDEOS_INDEX_DIR: &str = "./data/videos-index";
+const NEWS_INDEX_DIR: &str = "./data/news-index";
 const DEFAULT_MAX_PAGES: usize = 25;
 const DEFAULT_MAX_DEPTH: u32 = 2;
 
@@ -33,6 +39,9 @@ async fn run(command: &str, rest: &[String]) -> Result<(), Box<dyn std::error::E
     ensure_parent_dir(Path::new(FRONTIER_PATH))?;
     let frontier = CrawlFrontier::open(Path::new(FRONTIER_PATH))?;
     let web_index = Arc::new(WebIndex::open(Path::new(WEB_INDEX_DIR))?);
+    let images_index = Arc::new(ImageIndex::open(Path::new(IMAGES_INDEX_DIR))?);
+    let videos_index = Arc::new(VideoIndex::open(Path::new(VIDEOS_INDEX_DIR))?);
+    let news_index = Arc::new(NewsIndex::open(Path::new(NEWS_INDEX_DIR))?);
 
     match command {
         "serve" => {
@@ -41,7 +50,12 @@ async fn run(command: &str, rest: &[String]) -> Result<(), Box<dyn std::error::E
             let listener = TcpListener::bind(addr).await?;
             tracing::info!(%addr, "starting krypt-search-server");
 
-            let app = build_router(AppState { web_index });
+            let app = build_router(AppState {
+                web_index,
+                images_index,
+                videos_index,
+                news_index,
+            });
             axum::serve(listener, app).await?;
         }
         "crawl" => {

@@ -1122,6 +1122,36 @@ dependencies = [
 ]
 
 [[package]]
+name = "krypt-index-images"
+version = "0.1.0"
+dependencies = [
+ "krypt-search-common",
+ "serde",
+ "tantivy",
+ "thiserror",
+]
+
+[[package]]
+name = "krypt-index-news"
+version = "0.1.0"
+dependencies = [
+ "krypt-search-common",
+ "serde",
+ "tantivy",
+ "thiserror",
+]
+
+[[package]]
+name = "krypt-index-videos"
+version = "0.1.0"
+dependencies = [
+ "krypt-search-common",
+ "serde",
+ "tantivy",
+ "thiserror",
+]
+
+[[package]]
 name = "krypt-index-web"
 version = "0.1.0"
 dependencies = [
@@ -1139,6 +1169,9 @@ dependencies = [
  "krypt-extractor",
  "krypt-fetcher",
  "krypt-frontier",
+ "krypt-index-images",
+ "krypt-index-news",
+ "krypt-index-videos",
  "krypt-index-web",
  "krypt-search-common",
  "reqwest",

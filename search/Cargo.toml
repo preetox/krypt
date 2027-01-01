@@ -6,6 +6,9 @@ members = [
     "crates/krypt-fetcher",
     "crates/krypt-extractor",
     "crates/krypt-index-web",
+    "crates/krypt-index-images",
+    "crates/krypt-index-videos",
+    "crates/krypt-index-news",
     "crates/krypt-search-api",
 ]
 
@@ -35,3 +38,6 @@ krypt-frontier = { path = "crates/krypt-frontier" }
 krypt-fetcher = { path = "crates/krypt-fetcher" }
 krypt-extractor = { path = "crates/krypt-extractor" }
 krypt-index-web = { path = "crates/krypt-index-web" }
+krypt-index-images = { path = "crates/krypt-index-images" }
+krypt-index-videos = { path = "crates/krypt-index-videos" }
+krypt-index-news = { path = "crates/krypt-index-news" }

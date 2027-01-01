@@ -8,6 +8,9 @@ use axum::routing::get;
 use axum::Router;
 use krypt_fetcher::{FetchConfig, SafeFetcher};
 use krypt_frontier::{CrawlFrontier, CrawlStatus};
+use krypt_index_images::ImageIndex;
+use krypt_index_news::NewsIndex;
+use krypt_index_videos::VideoIndex;
 use krypt_index_web::WebIndex;
 use krypt_search_api::{build_router, crawl_seed_pages, AppState};
 use krypt_search_common::{IndexStatus, SearchResponse};
@@ -135,6 +138,9 @@ async fn crawls_fixture_site_obeys_robots_and_serves_search_api() {
 
     let api_app = build_router(AppState {
         web_index: Arc::clone(&web_index),
+        images_index: Arc::new(ImageIndex::open_in_memory().unwrap()),
+        videos_index: Arc::new(VideoIndex::open_in_memory().unwrap()),
+        news_index: Arc::new(NewsIndex::open_in_memory().unwrap()),
     });
     let api_listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let api_addr = api_listener.local_addr().unwrap();

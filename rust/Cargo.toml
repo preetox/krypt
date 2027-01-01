@@ -8,6 +8,7 @@ members = [
     "crates/krypt-filter",
     "crates/krypt-privacy",
     "crates/krypt-sessions",
+    "crates/krypt-diagnostics",
     "crates/krypt-ffi",
 ]
 
@@ -30,6 +31,8 @@ krypt-config = { path = "crates/krypt-config" }
 krypt-filter = { path = "crates/krypt-filter" }
 krypt-privacy = { path = "crates/krypt-privacy" }
 krypt-sessions = { path = "crates/krypt-sessions" }
+krypt-theme = { path = "crates/krypt-theme" }
+krypt-diagnostics = { path = "crates/krypt-diagnostics" }
 
 [profile.release]
 opt-level = "z"

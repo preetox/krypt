@@ -426,14 +426,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "krypt-diagnostics"
+version = "0.1.0"
+dependencies = [
+ "krypt-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "krypt-ffi"
 version = "0.1.0"
 dependencies = [
  "krypt-config",
  "krypt-core",
+ "krypt-diagnostics",
  "krypt-filter",
  "krypt-privacy",
  "krypt-sessions",
+ "krypt-theme",
  "krypt-url",
  "serde_json",
  "thiserror",

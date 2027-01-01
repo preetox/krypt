@@ -21,7 +21,6 @@ Honest completion labels: `Planned` | `In progress` | `Implemented` | `Tested` |
 | Rust | `rust/` workspace (`krypt-core`, `url`, `config`, `theme`, `filter`, `privacy`, `sessions`, `ffi`) | Tested | All unit tests pass; `libkrypt_ffi.so` bundled in APK (`769 KB` arm64) |
 | Rust | Slint Android UI prototype | Planned | Evaluation gate documented in `docs/RUST_MIGRATION.md` |
 | Rust | Servo Android rendering prototype | Planned | Evaluation gate documented in `docs/RUST_MIGRATION.md` |
-| Search | `search/` web vertical slice (frontier, robots, SSRF fetcher, extractor, Tantivy, Axum) | Tested | 34/34 tests pass including E2E fixture crawl-to-search |
-| Search | Images, Videos, News indexes | Planned | Not started |
+| Search | `search/` 4-vertical engine (`web`, `images`, `videos`, `news`, frontier, robots, SSRF fetcher, extractor, Axum API) | Tested | 40/40 tests pass including E2E fixture crawl-to-search |
 | Search | Browser default provider switch to KRYPT Search | Planned | Waiting for hosted endpoint |
 | Ops | Diagnostics screen & admin interface | Planned | Not started |

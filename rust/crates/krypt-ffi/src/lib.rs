@@ -1,8 +1,10 @@
 use krypt_config::KryptConfig;
 use krypt_core::{CORE_VERSION, FFI_INTERFACE_VERSION};
+use krypt_diagnostics::DiagnosticsReport;
 use krypt_filter::{build_starter_engine, BlockCategory, DomainFilterEngine, ResourceType};
 use krypt_privacy::{BlockedEvent, PrivacyStatsTracker};
 use krypt_sessions::SessionPolicyState;
+use krypt_theme::{builtin_themes, KryptTheme};
 use krypt_url::SearchEngine;
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex, RwLock};
@@ -110,6 +112,27 @@ pub fn validate_config_json(raw: String) -> Result<String, FfiError> {
         .map_err(|e| FfiError::InvalidConfig { detail: e.to_string() })?;
     cfg.to_json()
         .map_err(|e| FfiError::InvalidConfig { detail: e.to_string() })
+}
+
+#[uniffi::export]
+pub fn builtin_themes_json() -> String {
+    serde_json::to_string(&builtin_themes()).unwrap_or_else(|_| "[]".to_owned())
+}
+
+#[uniffi::export]
+pub fn validate_theme_json(raw: String) -> Result<String, FfiError> {
+    let theme = KryptTheme::from_json(&raw)
+        .map_err(|e| FfiError::InvalidConfig { detail: e.to_string() })?;
+    theme
+        .to_json()
+        .map_err(|e| FfiError::InvalidConfig { detail: e.to_string() })
+}
+
+#[uniffi::export]
+pub fn diagnostics_snapshot_json(app_version: String) -> String {
+    DiagnosticsReport::unknown_defaults(&app_version)
+        .to_json()
+        .unwrap_or_else(|_| "{}".to_owned())
 }
 
 /// Thread-safe handle holding indexed filter rules in native Rust memory so
