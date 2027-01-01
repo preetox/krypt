@@ -35,7 +35,10 @@ Kotlin implementations remain preserved as fallback for host JVM tests and ongoi
 | Privacy stats & rule engine (`:privacy:request-filter`) | Tested | `:privacy:request-filter:test` passed |
 | `krypt-filter` / `krypt-privacy` / `krypt-sessions` / `krypt-ffi` | Planned | Clean workspace skeletons; full implementation in Steps 3–4 |
 | UniFFI bridge & Gradle `cargo-ndk` task | Planned | Step 4 |
-| Consistent KRYPT controls in `features/settings` | Planned | Replace plain Material `Switch`/`RadioButton`/`Button` with design-system components |
+| KRYPT Search (`search/` workspace) | Tested | 6 crates (`krypt-search-common`, `krypt-frontier`, `krypt-fetcher`, `krypt-extractor`, `krypt-index-web`, `krypt-search-api`); **34/34 tests passed** including E2E crawl → robots → extract → Tantivy → Axum HTTP test |
+| KRYPT Search `images`/`videos`/`news` indexes | Planned | Separate schemas & discovery pipelines |
+| KRYPT Search Android UI & default provider switch | Planned | Waiting on hosted KRYPT Search endpoint (never forwards silently to third parties) |
+| Consistent KRYPT controls in `features/settings` | Implemented | 0 default Material `Switch`/`RadioButton`/`Slider`/`AlertDialog`/`Button` remaining |
 
 ## Real benchmark results
 

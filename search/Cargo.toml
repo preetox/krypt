@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/krypt-search-common",
+    "crates/krypt-frontier",
+    "crates/krypt-fetcher",
+    "crates/krypt-extractor",
+    "crates/krypt-index-web",
+    "crates/krypt-search-api",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+rust-version = "1.100.1"
+
+[workspace.dependencies]
+axum = "=0.8.9"
+reqwest = { version = "=0.13.6", default-features = false, features = ["rustls", "gzip"] }
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
+scraper = "=0.29.0"
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.158"
+sha2 = "=0.11.3"
+tantivy = "=0.27.0"
+thiserror = "=2.0.30"
+tokio = { version = "=1.55.1", features = ["macros", "rt-multi-thread", "net", "time", "signal"] }
+tracing = "=0.1.45"
+tracing-subscriber = "=0.3.24"
+url = "=2.5.9"
+
+krypt-search-common = { path = "crates/krypt-search-common" }
+krypt-frontier = { path = "crates/krypt-frontier" }
+krypt-fetcher = { path = "crates/krypt-fetcher" }
+krypt-extractor = { path = "crates/krypt-extractor" }
+krypt-index-web = { path = "crates/krypt-index-web" }
