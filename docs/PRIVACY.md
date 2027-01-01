@@ -25,11 +25,17 @@ Here is what is actually enforced today and what is not.
 
 ## What is still limited or not yet done
 
-- **Ad blocking**: GeckoView's built-in tracking protection does not replace a
-  full EasyList/uBlock-style cosmetic and first-party ad filter. `:privacy:request-filter`
-  includes a domain rule parser (`DomainFilterEngine`) and a minimal starter
-  list, but downloadable filter-list subscriptions and WebExtension-level request
-  interception are still planned for M3.
+- **Ad blocking & GeckoView API boundary**: GeckoView's public Android Java API
+  exposes `ContentBlocking` (Enhanced Tracking Protection, cookie isolation, Safe
+  Browsing, and `ContentBlocking.Delegate.onContentBlocked` notifications) and
+  `NavigationDelegate.onLoadRequest` (top-level navigations). It does **not**
+  expose a generic synchronous subresource interception hook to Kotlin/Rust.
+  Custom ad/tracker blocking on subresources requires either Mozilla's built-in
+  lists or a bundled WebExtension using `webRequest.onBeforeRequest`. KRYPT's
+  `:privacy:request-filter` module includes a domain rule parser and starter list,
+  and the Rust `krypt-filter` crate is scaffolded for Step 3, but full EasyList
+  subscription downloads and WebExtension request interception are **not**
+  implemented yet. Do not assume full ad blocking is active today.
 - **First-party ads**: ads served directly from the same domain as page content
   cannot be blocked reliably by domain filtering alone.
 - **DNS-over-HTTPS (DoH)**: selecting Quad9, Cloudflare, Mullvad, or a valid

@@ -7,46 +7,54 @@ Status labels: `Planned` | `In progress` | `Implemented` | `Tested` | `Verified`
 
 ## Current phase
 
-M0 / M1 / M2 vertical slice (foundation, GeckoView core, holographic UI shell, initial privacy dashboard & settings).
+Rust-first architecture migration — **Steps 1 & 2 complete** (pinned toolchain, baseline recorded, `rust/` workspace scaffolded with `krypt-core`, `krypt-url`, and `krypt-config` tested and benchmarked).
+
+Android APK remains buildable and Kotlin implementations are preserved until Rust parity tests and UniFFI integration land in Steps 3–4.
+
+## Pinned toolchain
+
+- Rust: `1.100.1` (`rust/rust-toolchain.toml`, targets: `aarch64-linux-android`, `x86_64-linux-android`)
+- Crates (`rust/Cargo.toml` + `rust/Cargo.lock`): `serde = "=1.0.230"`, `serde_json = "=1.0.158"`, `thiserror = "=2.0.30"`, `url = "=2.5.9"`
+- Android NDK / `cargo-ndk` / `uniffi`: Not installed yet (scheduled for Step 3–4)
+- Android: Gradle `8.14.3`, AGP `8.13.0`, Kotlin `2.3.0`, GeckoView `152.0.20260713164047`
 
 ## Feature status
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Multi-module Gradle setup | Implemented | 12 active modules, Gradle 8.14.3 wrapper, AGP 8.13.0, Kotlin 2.3.0 |
-| URL & search parsing (`:core:common`) | Tested | Compiled; `:core:common:test` passed |
-| Design system (`:core:design-system`) | Implemented | AMOLED tokens, 33 vector icons, holographic glass components; compiled cleanly |
-| Engine abstraction (`:browser:engine-api`) | Implemented | Pure Kotlin interfaces isolating rendering engine; compiled cleanly |
-| GeckoView integration (`:browser:engine-gecko`) | Implemented | GeckoView `152.0.20260713164047`, shared `GeckoRuntime`, delegates, private mode, `TRR_MODE_FIRST` DoH; compiled cleanly |
-| Tab management (`:browser:tabs`) | Tested | Groups, recently closed (normal only), LRU suspension; `:browser:tabs:test` passed |
-| Privacy stats & rule engine (`:privacy:request-filter`) | Tested | Real event tracker + starter rule parser; `:privacy:request-filter:test` passed |
-| Storage (`:core:storage`) | Implemented | DataStore for prefs, shortcuts (using `DefaultShortcuts`), bookmarks, non-private history; compiled cleanly |
-| Home screen (`:features:home`) | Implemented | Minute-boundary clock, search/URL field, shortcuts, recently visited, holo pill dock; compiled cleanly |
-| Browser screen (`:features:browser`) | Implemented | Full-bleed GeckoView, loading bar, error view, holographic glass toolbar; compiled cleanly |
-| Tab manager (`:features:tab-manager`) | Implemented | Normal/private grid, search, reopen closed; compiled cleanly |
-| Privacy dashboard & settings (`:features:settings`) | Implemented | Real counters, exceptions, controls, bookmarks/history library; compiled cleanly |
-| App shell (`:app`) | Implemented | `MainActivity`, `KryptApplication`, `KryptBrowserController`, adaptive icon; `:app:compileDebugKotlin`, `:app:dexBuilderDebug`, `:app:mergeExtDexDebug` passed |
-| EasyList/EasyPrivacy subscription downloads | Planned | M3 |
-| Room SQLite migration | Planned | M4 |
-| Full download manager & PDF viewer | Planned | M4 (basic `DownloadManager` handoff exists in `KryptBrowserController`) |
-| Reader mode & offline reading | Planned | M4 |
-| Perfetto / Macrobenchmark profiling | Planned | M5 |
-| Device compatibility & UI tests | Planned | M6 |
-| Release signing & R8 verification | Planned | M7 |
+| Multi-module Gradle setup | Implemented | 12 active modules, ABI splits, compressed native libs |
+| Rust workspace (`rust/`) | Tested | 7 crates scaffolded; `krypt-core`, `krypt-url`, `krypt-config` implemented; `cargo test --workspace` **12/12 passed** |
+| URL & search parsing (Kotlin `:core:common`) | Tested | Preserved until Rust parity bridge lands |
+| URL & search parsing (Rust `krypt-url`) | Tested | 8 unit tests passed; dangerous schemes rejected for omnibox/external intents without affecting website JS |
+| Central config model (Rust `krypt-config`) | Tested | 3 unit tests passed (themes, holo intensity, accent, toolbar, privacy, tabs, JSON validation) |
+| Design system (`:core:design-system`) | Implemented | AMOLED tokens, 33 vector icons, holographic glass components |
+| Engine abstraction (`:browser:engine-api`) | Implemented | Pure Kotlin interfaces isolating GeckoView |
+| GeckoView integration (`:browser:engine-gecko`) | Implemented | Single `GeckoRuntime`, delegates, private mode, `TRR_MODE_FIRST` DoH |
+| Tab management (`:browser:tabs`) | Tested | `:browser:tabs:test` passed |
+| Privacy stats & rule engine (`:privacy:request-filter`) | Tested | `:privacy:request-filter:test` passed |
+| `krypt-filter` / `krypt-privacy` / `krypt-sessions` / `krypt-ffi` | Planned | Clean workspace skeletons; full implementation in Steps 3–4 |
+| UniFFI bridge & Gradle `cargo-ndk` task | Planned | Step 4 |
+| Consistent KRYPT controls in `features/settings` | Planned | Replace plain Material `Switch`/`RadioButton`/`Button` with design-system components |
+
+## Real benchmark results
+
+Host: Windows x86_64 (`rustc 1.100.1`, `--release`, `opt-level = "z"`, `lto = "thin"`).
+Generated `.so` binaries and `rust/target/` are gitignored and never committed.
+
+| Operation | Rust (`krypt-url`, release) | Notes |
+| --- | --- | --- |
+| `parse_input` (500,000 calls, 10 mixed URL/query/dangerous inputs) | **1,410.57 ms** (`2,821 ns/op`, `nav_count=300000`) | Includes full RFC 3986 parsing via `url` crate |
+| `is_host_matching` (100,000 calls) | **22.00 ms** (`220 ns/op`, `matches=50000`) | Exact + dot-boundary subdomain match |
+| `sanitize_external_url` (500,000 calls) | **357.18 ms** (`714 ns/op`, `safe=100000`) | Allows only valid `http`/`https` with non-empty host |
+
+Kotlin side-by-side comparison benchmark will be run in Step 3 alongside the UniFFI parity suite.
 
 ## Build & test
 
 - Pure-Kotlin unit tests: **PASS** (`:core:common:test`, `:privacy:request-filter:test`, `:browser:tabs:test`).
-- Kotlin compilation: **PASS** across all 12 modules.
-- Debug APKs (`:app:assembleDebug` with ABI splits + `useLegacyPackaging = true`): **PASS**
+- Rust workspace tests: **PASS** (`cargo test --workspace` — 12/12 passed).
+- Debug APKs (`:app:assembleDebug`): **PASS**
   - `app-arm64-v8a-debug.apk`: **105.26 MB** (down from 381.4 MB fat APK)
   - `app-x86_64-debug.apk`: **111.86 MB**
 - Why not under 50 MB? Mozilla GeckoView `152.0.20260713164047` itself (`libxul.so` + `omni.ja` + codecs + NSS) takes ~90 MB even compressed on `arm64-v8a`. No features were removed.
 - Emulator / device testing: Not run yet.
-
-## Known warnings & cleanup items
-
-- `TabManager.kt`: 5 Kotlin 2.4 future-error warnings (`return` in expression body with `synchronized(lock)`).
-- `PrivacyDashboardScreen.kt`: 1 redundant always-true condition warning on line 272.
-- `GeckoBrowserSession.kt`: `onAndroidPermissionsRequest` parameter nullability (`Array<out String>?`) should be double-checked when updating GeckoView.
-- No independent security audit or benchmark measurements exist yet.

@@ -15,3 +15,10 @@ captures/
 signing.properties
 keystore.properties
 google-services.json
+# Rust build outputs & generated native libraries
+rust/target/
+app/src/main/jniLibs/
+*.so
+*.dylib
+*.dll
+*.pdb
