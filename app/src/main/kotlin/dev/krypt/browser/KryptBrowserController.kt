@@ -191,7 +191,32 @@ class KryptBrowserController(
             currentTab
         }
 
-        val session = ensureSession(targetTab)
+        val session = try {
+            ensureSession(targetTab)
+        } catch (t: Throwable) {
+            android.util.Log.e("KryptController", "Failed to create browser session", t)
+            container.tabManager.updateTab(targetTab.id) {
+                it.copy(
+                    isLoading = false,
+                    error = LoadError(
+                        url = sanitized,
+                        kind = dev.krypt.browser.engine.LoadErrorKind.UNKNOWN,
+                        title = "Browser engine failed to start",
+                        message = t.message ?: "GeckoView could not initialize on this device.",
+                        isEngineError = true,
+                        canRetry = true,
+                    ),
+                )
+            }
+            _uiState.update {
+                it.copy(
+                    destination = KryptDestination.BROWSER,
+                    overlay = null,
+                    activeSession = null,
+                )
+            }
+            return
+        }
         activateSession(targetTab.id)
         _uiState.update {
             it.copy(
@@ -216,8 +241,14 @@ class KryptBrowserController(
     fun selectTab(tabId: String) {
         if (!container.tabManager.selectTab(tabId)) return
         val tab = container.tabManager.state.value.activeTab ?: return
+        val hadExistingSession = container.sessionFor(tab.id) != null
         val session = if (tab.url.isNotBlank() && !isInternalUrl(tab.url)) {
-            ensureSession(tab).also { activateSession(tab.id) }
+            ensureSession(tab).also {
+                activateSession(tab.id)
+                if (!hadExistingSession) {
+                    it.navigation.loadUrl(tab.url)
+                }
+            }
         } else {
             container.sessionFor(tab.id)
         }

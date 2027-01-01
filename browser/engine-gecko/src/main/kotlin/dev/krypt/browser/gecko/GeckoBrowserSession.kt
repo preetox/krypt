@@ -1,6 +1,7 @@
 package dev.krypt.browser.gecko
 
 import android.Manifest
+import android.util.Log
 import dev.krypt.browser.engine.BrowserDownloadHandler
 import dev.krypt.browser.engine.BrowserDownloadRequest
 import dev.krypt.browser.engine.BrowserNavigation
@@ -93,6 +94,8 @@ class GeckoBrowserSession internal constructor(
                 val enabled = isTrackingProtectionGloballyEnabled() && !isHostExcepted(host)
                 setTrackingProtectionEnabled(enabled)
             }
+            Log.d("KryptGeckoSession", "loadUrl: $trimmed (private=$isPrivate)")
+            geckoSession.setActive(true)
             geckoSession.loadUri(trimmed)
         }
 
@@ -298,6 +301,7 @@ class GeckoBrowserSession internal constructor(
 
         geckoSession.progressDelegate = object : ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) {
+                Log.d("KryptGeckoSession", "onPageStart: $url")
                 _state.update {
                     it.copy(
                         url = url,
@@ -312,10 +316,27 @@ class GeckoBrowserSession internal constructor(
             }
 
             override fun onPageStop(session: GeckoSession, success: Boolean) {
+                Log.d("KryptGeckoSession", "onPageStop: success=$success url=${_state.value.url}")
                 val finalProgress = if (success) 100 else 0
-                _state.update { it.copy(isLoading = false, progress = finalProgress) }
+                val current = _state.value
+                val fallbackError = if (!success && current.error == null && current.url.isNotBlank() && !isInternalUrl(current.url)) {
+                    dev.krypt.browser.engine.LoadError(
+                        url = current.url,
+                        kind = dev.krypt.browser.engine.LoadErrorKind.UNKNOWN,
+                        title = "Page failed to load",
+                        message = "The website stopped loading before returning content. Check your connection and try again.",
+                        isEngineError = false,
+                        canRetry = true,
+                    )
+                } else {
+                    current.error
+                }
+                _state.update { it.copy(isLoading = false, progress = finalProgress, error = fallbackError) }
                 observer?.onLoadingStateChange(false)
                 observer?.onProgressChange(finalProgress)
+                if (fallbackError != null && current.error == null) {
+                    observer?.onLoadError(fallbackError)
+                }
             }
 
             override fun onProgressChange(session: GeckoSession, progress: Int) {

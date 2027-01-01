@@ -13,21 +13,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,15 +41,35 @@ import androidx.compose.ui.unit.sp
 import dev.krypt.core.common.BookmarkItem
 import dev.krypt.core.common.HistoryItem
 import dev.krypt.core.common.displayHost
+import dev.krypt.core.designsystem.components.KryptDialog
+import dev.krypt.core.designsystem.components.KryptDivider
+import dev.krypt.core.designsystem.components.KryptIconButton
+import dev.krypt.core.designsystem.components.KryptSearchField
+import dev.krypt.core.designsystem.components.KryptSectionHeader
+import dev.krypt.core.designsystem.components.KryptSegmentedControl
 import dev.krypt.core.designsystem.icons.KryptIcons
+import dev.krypt.core.designsystem.theme.KryptShapes
 import dev.krypt.core.designsystem.theme.KryptTheme
+import dev.krypt.core.designsystem.theme.tabularNums
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
 enum class LibraryTab {
     BOOKMARKS,
     HISTORY,
+}
+
+private enum class BookmarkSort {
+    RECENT,
+    TITLE,
+}
+
+private enum class HistoryBucket(val label: String) {
+    TODAY("Today"),
+    YESTERDAY("Yesterday"),
+    EARLIER("Earlier"),
 }
 
 @Composable
@@ -71,16 +86,69 @@ fun LibraryScreen(
 ) {
     val colors = KryptTheme.colors
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
+    var searchQuery by remember { mutableStateOf("") }
+    var bookmarkSort by remember { mutableStateOf(BookmarkSort.RECENT) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
+
+    val filteredBookmarks = remember(bookmarks, searchQuery, bookmarkSort) {
+        val q = searchQuery.trim().lowercase()
+        val matched = if (q.isEmpty()) {
+            bookmarks
+        } else {
+            bookmarks.filter { item ->
+                item.title.lowercase().contains(q) || item.url.lowercase().contains(q)
+            }
+        }
+        when (bookmarkSort) {
+            BookmarkSort.RECENT -> matched.sortedByDescending { it.createdAtMs }
+            BookmarkSort.TITLE -> matched.sortedBy {
+                it.title.ifBlank { displayHost(it.url) }.lowercase()
+            }
+        }
+    }
+
+    val groupedHistory = remember(history, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        val matched = if (q.isEmpty()) {
+            history
+        } else {
+            history.filter { item ->
+                item.title.lowercase().contains(q) || item.url.lowercase().contains(q)
+            }
+        }.sortedByDescending { it.visitedAtMs }
+
+        val cal = Calendar.getInstance()
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        val startOfToday = cal.timeInMillis
+        cal.add(Calendar.DAY_OF_YEAR, -1)
+        val startOfYesterday = cal.timeInMillis
+
+        matched.groupBy { item ->
+            when {
+                item.visitedAtMs >= startOfToday -> HistoryBucket.TODAY
+                item.visitedAtMs >= startOfYesterday -> HistoryBucket.YESTERDAY
+                else -> HistoryBucket.EARLIER
+            }
+        }.let { map ->
+            HistoryBucket.entries.mapNotNull { bucket ->
+                val list = map[bucket]
+                if (list.isNullOrEmpty()) null else bucket to list
+            }
+        }
+    }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(KryptPureBlack)
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .imePadding(),
     ) {
-        OverlayTopBar(
+        KryptOverlayHeader(
             title = "Library",
             subtitle = when (activeTab) {
                 LibraryTab.BOOKMARKS -> "${bookmarks.size} saved"
@@ -89,57 +157,86 @@ fun LibraryScreen(
             onDismiss = onDismiss,
             trailing = {
                 if (activeTab == LibraryTab.HISTORY && history.isNotEmpty()) {
-                    Surface(
-                        modifier = Modifier.clickable { showClearHistoryDialog = true },
-                        color = colors.danger.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(0.75.dp, colors.danger.copy(alpha = 0.30f)),
-                    ) {
-                        Text(
-                            text = "Clear all",
-                            color = colors.danger,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        )
-                    }
+                    KryptIconButton(
+                        onClick = { showClearHistoryDialog = true },
+                        icon = KryptIcons.Trash,
+                        contentDescription = "Clear all history",
+                        size = 38.dp,
+                        tint = colors.danger,
+                    )
                 }
             },
         )
 
-        // Sleek segmented tab switcher
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(colors.primarySurface)
-                .border(0.75.dp, colors.subtleBorder, RoundedCornerShape(14.dp))
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            LibraryTabButton(
-                label = "Bookmarks",
-                selected = activeTab == LibraryTab.BOOKMARKS,
-                onClick = { activeTab = LibraryTab.BOOKMARKS },
-                modifier = Modifier.weight(1f),
+            KryptSegmentedControl(
+                options = LibraryTab.entries,
+                selected = activeTab,
+                label = { tab ->
+                    when (tab) {
+                        LibraryTab.BOOKMARKS -> "Bookmarks"
+                        LibraryTab.HISTORY -> "History"
+                    }
+                },
+                onSelect = { activeTab = it },
             )
-            LibraryTabButton(
-                label = "History",
-                selected = activeTab == LibraryTab.HISTORY,
-                onClick = { activeTab = LibraryTab.HISTORY },
-                modifier = Modifier.weight(1f),
-            )
-        }
 
-        if (activeTab == LibraryTab.HISTORY) {
-            DisclosureBanner(
-                text = "Private tab visits are never recorded in history.",
-                tint = colors.privateAccent,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            KryptSearchField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                onSubmit = {},
+                placeholder = when (activeTab) {
+                    LibraryTab.BOOKMARKS -> "Filter bookmarks"
+                    LibraryTab.HISTORY -> "Filter history"
+                },
+                leadingIcon = KryptIcons.Search,
+                onClear = if (searchQuery.isNotEmpty()) {
+                    { searchQuery = "" }
+                } else {
+                    null
+                },
             )
-        } else {
-            Spacer(modifier = Modifier.height(10.dp))
+
+            if (activeTab == LibraryTab.BOOKMARKS && bookmarks.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "SORT",
+                        style = KryptTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 1.4.sp,
+                        ),
+                        color = colors.mutedText,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SortPill(
+                            label = "Recent",
+                            selected = bookmarkSort == BookmarkSort.RECENT,
+                            onClick = { bookmarkSort = BookmarkSort.RECENT },
+                        )
+                        SortPill(
+                            label = "Title",
+                            selected = bookmarkSort == BookmarkSort.TITLE,
+                            onClick = { bookmarkSort = BookmarkSort.TITLE },
+                        )
+                    }
+                }
+            }
+
+            if (activeTab == LibraryTab.HISTORY) {
+                DisclosureNote(
+                    text = "Private tab visits are never recorded in history.",
+                )
+            }
         }
 
         when (activeTab) {
@@ -148,7 +245,14 @@ fun LibraryScreen(
                     EmptyLibraryState(
                         icon = KryptIcons.Bookmark,
                         title = "No bookmarks yet",
-                        message = "Tap the bookmark icon in the browser toolbar to save pages locally on this device.",
+                        message = "Tap the bookmark icon in the toolbar to save pages locally on this device.",
+                        modifier = Modifier.weight(1f),
+                    )
+                } else if (filteredBookmarks.isEmpty()) {
+                    EmptyLibraryState(
+                        icon = KryptIcons.Search,
+                        title = "No matching bookmarks",
+                        message = "Try a different title or domain filter.",
                         modifier = Modifier.weight(1f),
                     )
                 } else {
@@ -158,7 +262,10 @@ fun LibraryScreen(
                             .fillMaxWidth(),
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     ) {
-                        itemsIndexed(bookmarks, key = { _, item -> item.id }) { index, item ->
+                        itemsIndexed(filteredBookmarks, key = { _, item -> item.id }) { index, item ->
+                            if (index > 0) {
+                                KryptDivider()
+                            }
                             LibraryItemRow(
                                 title = item.title.ifBlank { displayHost(item.url) },
                                 subtitle = displayHost(item.url),
@@ -167,13 +274,6 @@ fun LibraryScreen(
                                 onRemove = { onRemoveBookmark(item.id) },
                                 removeContentDescription = "Remove bookmark ${item.title}",
                             )
-                            if (index < bookmarks.lastIndex) {
-                                HorizontalDivider(
-                                    color = colors.subtleBorder,
-                                    thickness = 0.5.dp,
-                                    modifier = Modifier.padding(horizontal = 8.dp),
-                                )
-                            }
                         }
                     }
                 }
@@ -187,27 +287,39 @@ fun LibraryScreen(
                         message = "Standard tab visits appear here when saved locally. Private tab visits are never recorded.",
                         modifier = Modifier.weight(1f),
                     )
+                } else if (groupedHistory.isEmpty()) {
+                    EmptyLibraryState(
+                        icon = KryptIcons.Search,
+                        title = "No matching history",
+                        message = "Try a different title or domain filter.",
+                        modifier = Modifier.weight(1f),
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                     ) {
-                        itemsIndexed(history, key = { _, item -> item.id }) { index, item ->
-                            LibraryItemRow(
-                                title = item.title.ifBlank { displayHost(item.url) },
-                                subtitle = displayHost(item.url),
-                                meta = formatDateTime(item.visitedAtMs),
-                                onOpen = { onOpenUrl(item.url) },
-                                onRemove = { onRemoveHistoryItem(item.id) },
-                                removeContentDescription = "Remove history entry ${item.title}",
-                            )
-                            if (index < history.lastIndex) {
-                                HorizontalDivider(
-                                    color = colors.subtleBorder,
-                                    thickness = 0.5.dp,
-                                    modifier = Modifier.padding(horizontal = 8.dp),
+                        groupedHistory.forEach { (bucket, items) ->
+                            item(key = "header_${bucket.name}") {
+                                KryptSectionHeader(title = bucket.label)
+                            }
+                            itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+                                if (index > 0) {
+                                    KryptDivider()
+                                }
+                                LibraryItemRow(
+                                    title = item.title.ifBlank { displayHost(item.url) },
+                                    subtitle = displayHost(item.url),
+                                    meta = if (bucket == HistoryBucket.TODAY || bucket == HistoryBucket.YESTERDAY) {
+                                        formatTime(item.visitedAtMs)
+                                    } else {
+                                        formatDateTime(item.visitedAtMs)
+                                    },
+                                    onOpen = { onOpenUrl(item.url) },
+                                    onRemove = { onRemoveHistoryItem(item.id) },
+                                    removeContentDescription = "Remove history entry ${item.title}",
                                 )
                             }
                         }
@@ -218,70 +330,48 @@ fun LibraryScreen(
     }
 
     if (showClearHistoryDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearHistoryDialog = false },
-            containerColor = colors.primarySurface,
-            titleContentColor = colors.primaryText,
-            textContentColor = colors.secondaryText,
-            title = {
-                Text(
-                    text = "Clear browsing history?",
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 18.sp,
-                )
-            },
-            text = {
-                Text(
-                    text = "This removes all saved standard-tab history entries from this device. Bookmarks will not be affected.",
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                )
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearHistoryDialog = false }) {
-                    Text("Cancel", color = colors.secondaryText)
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showClearHistoryDialog = false
-                        onClearHistory()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.danger,
-                        contentColor = Color.White,
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                ) {
-                    Text("Clear history", fontWeight = FontWeight.SemiBold)
-                }
+        KryptDialog(
+            title = "Clear browsing history?",
+            message = "This removes all saved standard-tab history entries from this device. Bookmarks will not be affected.",
+            confirmText = "Clear history",
+            dismissText = "Cancel",
+            destructive = true,
+            onDismiss = { showClearHistoryDialog = false },
+            onConfirm = {
+                showClearHistoryDialog = false
+                onClearHistory()
             },
         )
     }
 }
 
 @Composable
-private fun LibraryTabButton(
+private fun SortPill(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = KryptTheme.colors
     Box(
-        modifier = modifier
-            .height(38.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (selected) colors.holoCyan.copy(alpha = 0.16f) else Color.Transparent)
-            .clickable(onClick = onClick),
+        modifier = Modifier
+            .clip(KryptShapes.pill)
+            .background(if (selected) Color(0xFF1A1A22) else Color.Transparent, KryptShapes.pill)
+            .border(
+                BorderStroke(0.75.dp, if (selected) Color(0xFF34343F) else KryptHairline),
+                KryptShapes.pill,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            color = if (selected) colors.holoCyan else colors.secondaryText,
-            fontSize = 13.5.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            style = KryptTheme.typography.labelSmall.copy(
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            ),
+            color = if (selected) colors.primaryText else colors.mutedText,
+            maxLines = 1,
         )
     }
 }
@@ -299,44 +389,38 @@ private fun LibraryItemRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onOpen)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
+            .padding(start = 4.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
+                style = KryptTheme.typography.titleSmall.copy(
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Medium,
+                ),
                 color = colors.primaryText,
-                fontSize = 14.5.sp,
-                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = if (meta.isNotBlank()) "$subtitle • $meta" else subtitle,
+                text = if (meta.isNotBlank()) "$subtitle · $meta" else subtitle,
+                style = KryptTheme.typography.bodySmall.tabularNums().copy(fontSize = 12.sp),
                 color = colors.mutedText,
-                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onRemove),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = KryptIcons.Trash,
-                contentDescription = removeContentDescription,
-                tint = colors.mutedText,
-                modifier = Modifier.size(16.dp),
-            )
-        }
+        KryptIconButton(
+            onClick = onRemove,
+            icon = KryptIcons.Trash,
+            contentDescription = removeContentDescription,
+            size = 34.dp,
+            tint = colors.mutedText,
+        )
     }
 }
 
@@ -351,19 +435,19 @@ private fun EmptyLibraryState(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 32.dp),
+            .padding(horizontal = 36.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(56.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(colors.primarySurface)
-                    .border(0.75.dp, colors.subtleBorder, RoundedCornerShape(18.dp)),
+                    .size(60.dp)
+                    .clip(CircleShape)
+                    .background(KryptGroupSurface, CircleShape)
+                    .border(BorderStroke(0.75.dp, KryptGroupBorder), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -375,16 +459,20 @@ private fun EmptyLibraryState(
             }
             Text(
                 text = title,
+                style = KryptTheme.typography.titleMedium.copy(
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
                 color = colors.primaryText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )
             Text(
                 text = message,
+                style = KryptTheme.typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                ),
                 color = colors.mutedText,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
                 textAlign = TextAlign.Center,
             )
         }
@@ -394,6 +482,11 @@ private fun EmptyLibraryState(
 private fun formatDate(timestampMs: Long): String {
     if (timestampMs <= 0L) return ""
     return SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestampMs))
+}
+
+private fun formatTime(timestampMs: Long): String {
+    if (timestampMs <= 0L) return ""
+    return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestampMs))
 }
 
 private fun formatDateTime(timestampMs: Long): String {

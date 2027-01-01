@@ -54,8 +54,13 @@ Kotlin side-by-side comparison benchmark will be run in Step 3 alongside the Uni
 
 - Pure-Kotlin unit tests: **PASS** (`:core:common:test`, `:privacy:request-filter:test`, `:browser:tabs:test`).
 - Rust workspace tests: **PASS** (20/20 tests across `krypt-core`, `krypt-url`, `krypt-config`, `krypt-filter`, `krypt-privacy`, `krypt-sessions`, `krypt-ffi`).
-- Rust-linked debug APKs (`0.2.0-dev`, `:app:assembleDebug` with `buildRustCore`, ABI splits, `useLegacyPackaging = true`): **PASS**
-  - `app-arm64-v8a-debug.apk`: **105.80 MB** — verified containing `lib/arm64-v8a/libkrypt_ffi.so` (**769 KB**)
-  - `app-x86_64-debug.apk`: **112.43 MB** — verified containing `lib/x86_64/libkrypt_ffi.so` (**846.7 KB**)
-- Why not under 50 MB? Mozilla GeckoView `152.0.20260713164047` itself (`libxul.so` + `omni.ja` + codecs + NSS) takes ~90 MB even compressed on `arm64-v8a`. Rust core added only **~0.54 MB** compressed to the APK.
-- Emulator / device testing: Not run yet.
+- Rust-linked debug APKs (`0.2.1-dev`, `:app:assembleDebug` with `buildRustCore`, ABI splits, `useLegacyPackaging = true`): **PASS**
+  - `app-arm64-v8a-debug.apk`: **105.85 MB** — contains `lib/arm64-v8a/libkrypt_ffi.so` (**769 KB**)
+  - `app-x86_64-debug.apk`: **112.48 MB** — contains `lib/x86_64/libkrypt_ffi.so` (**846.7 KB**)
+- GeckoView blank-page fixes implemented in `0.2.1-dev`:
+  - Switched `GeckoSessionSurface` to `GeckoView.BACKEND_TEXTURE_VIEW`
+  - Removed stuck `coverUntilFirstPaint` opaque cover and `DisposableEffect` state-mutation bug
+  - Stopped passing empty `trustedRecursiveResolverUri("")` when DoH is off
+  - Added `setActive(true)` on attach/switch and fallback `LoadError` on silent `onPageStop(success = false)` or engine init error
+- Settings, Privacy Dashboard, and Library redesigned using custom pure-black KRYPT controls (0 default Material `Switch`/`RadioButton`/`Slider`/`AlertDialog`/`Button` left).
+- Emulator / device testing: **Not run yet** (needs physical Android phone or booted `Medium_Phone_API_37.0` AVD to verify live rendering and `logcat`).

@@ -1,6 +1,7 @@
 package dev.krypt.browser.gecko
 
 import android.content.Context
+import android.util.Log
 import dev.krypt.browser.engine.BrowserEngine
 import dev.krypt.browser.engine.BrowserEngineFactory
 import dev.krypt.browser.engine.BrowserSession
@@ -78,7 +79,9 @@ class GeckoBrowserEngine(
             )
             val dohConfig = GeckoPrivacyMapper.mapDnsConfig(settings)
             runtimeSettings.setTrustedRecursiveResolverMode(dohConfig.mode)
-            runtimeSettings.setTrustedRecursiveResolverUri(dohConfig.uri)
+            if (dohConfig.uri.isNotEmpty()) {
+                runtimeSettings.setTrustedRecursiveResolverUri(dohConfig.uri)
+            }
         }
 
         val globalEnabled = settings.trackingProtectionLevel != TrackingProtectionLevel.OFF
@@ -148,7 +151,7 @@ class GeckoBrowserEngine(
 
             val privacy = currentPrivacy
             val dohConfig = GeckoPrivacyMapper.mapDnsConfig(privacy)
-            val runtimeSettings = GeckoRuntimeSettings.Builder()
+            val runtimeSettingsBuilder = GeckoRuntimeSettings.Builder()
                 .javaScriptEnabled(true)
                 .consoleOutput(isDebug)
                 .remoteDebuggingEnabled(isDebug)
@@ -156,12 +159,16 @@ class GeckoBrowserEngine(
                 .contentBlocking(GeckoPrivacyMapper.toContentBlockingSettings(privacy))
                 .allowInsecureConnections(GeckoPrivacyMapper.mapHttpsOnlyMode(privacy.httpsOnlyMode))
                 .trustedRecursiveResolverMode(dohConfig.mode)
-                .trustedRecursiveResolverUri(dohConfig.uri)
                 .preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_DARK)
                 .automaticFontSizeAdjustment(true)
                 .inputAutoZoomEnabled(false)
-                .build()
 
+            if (dohConfig.uri.isNotEmpty()) {
+                runtimeSettingsBuilder.trustedRecursiveResolverUri(dohConfig.uri)
+            }
+
+            val runtimeSettings = runtimeSettingsBuilder.build()
+            Log.i("KryptGeckoEngine", "Creating shared GeckoRuntime (js=true, dohMode=${dohConfig.mode})")
             GeckoRuntime.create(appContext, runtimeSettings).also { created ->
                 runtime = created
             }
